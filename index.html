@@ -21,7 +21,7 @@
 <button onclick="auth.signOut()">خروج</button></section>
 <h2 id="shop">المنتجات</h2><div class="grid" id="g"></div>
 <section id="cart"><h2>سلة التسوق</h2><div id="items"></div>
-<form id="f"><input name="name" placeholder="الاسم" required><input name="phone" type="tel" placeholder="رقم الموبايل" pattern="[0-9+ ]{8,15}" required><label>المحافظة</label><div id="city" onchange="draw()"></div><div id="area"></div><textarea name="address" placeholder="العنوان بالتفصيل" required></textarea><button>تأكيد الطلب</button></form><div id="done"></div></section></main>
+<form id="f"><input name="name" placeholder="الاسم" required><input name="phone" type="tel" placeholder="رقم الموبايل" pattern="[0-9+ ]{8,15}" required><label>المحافظة<select name="city" id="city" required onchange="draw()"></select></label><label>العنوان بالتفصيل<textarea name="address" placeholder="الشارع ورقم العمارة" required></textarea></label><label>المنطقة (اختياري)<input name="area" list="areas" autocomplete="off" placeholder="اكتب أول حروف المنطقة واختار"></label><datalist id="areas"></datalist><label>رقم تاني للتواصل (اختياري)<input name="phone2" type="tel" pattern="[0-9+ ]{8,15}" placeholder="01xxxxxxxxx"></label><label>ملاحظات (اختياري)<textarea name="notes" placeholder="أي حاجة عايز تقولها"></textarea></label><button>تأكيد الطلب</button></form><div id="done"></div></section></main>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
@@ -44,11 +44,11 @@ async function load(){
  else{P=[{id:'1',name:'تيشيرت (تجريبي)',price:350,sizes:'S,M,L',colors:'أسود,أبيض'}];S=SHIPPING}
  if(db)db.doc('settings/cover').get().then(d=>{if(d.exists)setCover(d.data().image)}).catch(()=>{});
  $('#g').innerHTML=P.map(p=>`<div class="card">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}">`:'<div class="ph"></div>'}<h3><a href="product.html?id=${p.id}" style="color:inherit">${esc(p.name)} (التفاصيل)</a></h3><b>${+p.price} ج.م</b><label>المقاس</label>${chips('s'+p.id,list(p.sizes))}<label>اللون</label>${chips('c'+p.id,list(p.colors))}<button onclick="add('${p.id}')">أضف للسلة</button>${isAdmin?`<button onclick="edit('${p.id}')">تعديل</button><button onclick="del('products','${p.id}')">حذف</button>`:''}</div>`).join('');
- const was=pick('city');$('#city').innerHTML=chips('city',CITIES.filter(c=>S[c]!=null),false,c=>`${c} (${+S[c]} ج)`);document.querySelectorAll('[name=city]').forEach(r=>r.checked=r.value===was);
+ const was=$('#city').value;$('#city').innerHTML='<option value="">اختار المحافظة</option>'+CITIES.filter(c=>S[c]!=null).map(c=>`<option value="${c}">${c} - شحن ${+S[c]} ج.م</option>`).join('');$('#city').value=S[was]!=null?was:'';
  C=C.filter(x=>P.some(p=>p.id===x.id));draw()}
 function add(id){const size=pick('s'+id),color=pick('c'+id),x=C.find(x=>x.id===id&&x.size===size&&x.color===color);x?x.qty++:C.push({id,size,color,qty:1});draw()}
 function qty(i,d){C[i].qty+=d;if(C[i].qty<1)C.splice(i,1);draw()}
-const prod=x=>P.find(p=>p.id===x.id),sum=()=>C.reduce((t,x)=>t+prod(x).price*x.qty,0),ship=()=>+S[pick('city')]||0;
+const prod=x=>P.find(p=>p.id===x.id),sum=()=>C.reduce((t,x)=>t+prod(x).price*x.qty,0),ship=()=>+S[$('#city').value]||0;
 function draw(){try{localStorage.cart=JSON.stringify(C)}catch{}
  $('#n').textContent=C.reduce((t,x)=>t+x.qty,0);
  $('#items').innerHTML=C.length?C.map((x,i)=>`<div class="row"><span>${esc(prod(x).name)} - ${esc(x.size)} - ${esc(x.color)}</span><button onclick="qty(${i},1)">+</button>${x.qty}<button onclick="qty(${i},-1)">−</button></div>`).join('')+`<h3>المنتجات ${sum()} + الشحن ${ship()} = ${sum()+ship()} ج.م</h3>`:'السلة فاضية.'}
@@ -56,9 +56,9 @@ $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!C.length)retu
  const b=f.querySelector('button:not([type=button])');b.disabled=true;b.textContent='جاري الإرسال…';
  const o=Object.fromEntries(new FormData(f));Object.assign(o,{items:C.map(x=>({...x,name:prod(x).name})),shipping:ship(),total:sum()+ship(),at:Date.now()});
  try{if(db)await wait(db.collection('orders').add(o))}catch(err){return fail(err)}finally{b.disabled=false;b.textContent='تأكيد الطلب'}
- const m=`طلب جديد\n${o.name}\n${o.phone}\n${o.city} - ${o.area||''}: ${o.address}\n${lines(o)}\nالشحن: ${o.shipping}\nالإجمالي: ${o.total} ج.م`;
+ const m=`طلب جديد\n${o.name}\n${o.phone}\n${o.city}${o.area?' - '+o.area:''}: ${o.address}${o.phone2?'\nرقم تاني: '+o.phone2:''}${o.notes?'\nملاحظات: '+o.notes:''}\n${lines(o)}\nالشحن: ${o.shipping}\nالإجمالي: ${o.total} ج.م`;
  $('#done').innerHTML=`<h2>طلبك اتسجل ✅</h2><p>دوس الزرار، وبعدين دوس إرسال جوه واتساب.</p><a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}">إرسال على واتساب</a>`;
- C=[];f.reset();$('#area').innerHTML='';draw();$('#done').scrollIntoView();location.href=$('#done a').href};
+ C=[];f.reset();$('#areas').innerHTML='';draw();$('#done').scrollIntoView();location.href=$('#done a').href};
 const lines=o=>(o.items||[]).map(x=>`${x.qty}× ${x.name} (${x.size}، ${x.color})`).join('\n');
 // ===== الأدمن =====
 const showLogin=()=>{if(location.hash==='#admin'&&!isAdmin){$('#login').hidden=false;$('#login').scrollIntoView()}};
@@ -68,7 +68,7 @@ if(auth)auth.onAuthStateChanged(async u=>{isAdmin=false;if(u){try{await db.colle
  $('#ab').hidden=!isAdmin;if(isAdmin){$('#login').hidden=true;orders();
  $('#zones').innerHTML='';await load();$('#zones').innerHTML=CITIES.map(c=>`<div class="row"><span>${c}</span><input type="number" min="0" name="${c}" value="${S[c]??''}" style="width:110px"></div>`).join('')}else{$('#admin').hidden=true;load()}});
 async function orders(){const r=await db.collection('orders').orderBy('at','desc').limit(100).get();
- $('#orders').innerHTML=r.docs.map(d=>{const o=d.data();return `<div class="row"><span style="white-space:pre-line">${esc(`${o.name} | ${o.phone}\n${o.city} - ${o.area||''}: ${o.address}\n${lines(o)}\nالإجمالي: ${o.total} ج.م`)}</span><button onclick="del('orders','${d.id}')">حذف</button></div>`}).join('')||'لسه مفيش طلبات.'}
+ $('#orders').innerHTML=r.docs.map(d=>{const o=d.data();return `<div class="row"><span style="white-space:pre-line">${esc(`${o.name} | ${o.phone}\n${o.city}${o.area?' - '+o.area:''}: ${o.address}${o.phone2?'\nرقم تاني: '+o.phone2:''}${o.notes?'\nملاحظات: '+o.notes:''}\n${lines(o)}\nالإجمالي: ${o.total} ج.م`)}</span><button onclick="del('orders','${d.id}')">حذف</button></div>`}).join('')||'لسه مفيش طلبات.'}
 async function del(col,id){if(!confirm('متأكد من الحذف؟'))return;try{await db.collection(col).doc(id).delete();col==='orders'?orders():load()}catch(e){fail(e)}}
 let pics=[];
 const drawList=k=>$('#l'+k).innerHTML=list($('#pf').elements[k].value).map((v,i)=>`<button type="button" class="tag" data-del="${k}" data-i="${i}">${esc(v)} ✕</button>`).join('');

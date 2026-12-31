@@ -28,5 +28,5 @@ const AREAS={
 "أسوان":"أسوان,دراو,كوم أمبو,نصر النوبة,إدفو,أبو سمبل",
 "الوادي الجديد":"الخارجة,الداخلة,الفرافرة,باريس,بلاط"
 };
-document.addEventListener('change',e=>{if(e.target.name!=='city')return;const c=e.target.value,box=document.getElementById('area');
- box.innerHTML=`<label>المنطقة في ${c}</label>`+chips('area',[...(AREAS[c]||'').split(','),'منطقة تانية'].filter(Boolean),false);box.scrollIntoView({behavior:'smooth',block:'center'})});
+document.addEventListener('change',e=>{if(e.target.name!=='city')return;const l=(AREAS[e.target.value]||'').split(',').filter(Boolean);
+ document.getElementById('areas').innerHTML=l.map(x=>`<option value="${x}">`).join('');document.querySelector('[name=area]').value=''});
