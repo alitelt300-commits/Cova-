@@ -1,9 +1,9 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خيط | ملابس</title>
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>COVA STOR | ملابس</title>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
 <style>[hidden]{display:none!important}html{scroll-behavior:smooth}
 #hero{min-height:78vh;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(20px,6vw,80px);background:#23306b center/cover;color:#fff;border-bottom:6px dashed #f2a900}
 #hero h1{color:#fff;font-size:clamp(2.4rem,9vw,5.5rem);line-height:1.3;margin:0;max-width:12ch}#hero p{font-size:1.2rem}#hero a{width:auto;padding:12px 36px;background:#f2a900;color:#16181d;font-weight:700}</style>
-<header><img src="logo.svg" alt="خيط"><div style="display:flex;gap:8px"><button id="ab" hidden onclick="$('#admin').hidden=!$('#admin').hidden">لوحة التحكم</button><button onclick="$('#cart').scrollIntoView()">السلة (<b id="n">0</b>)</button></div></header>
+<header><img src="logo.svg" alt="COVA STOR"><div style="display:flex;gap:8px"><button id="ab" hidden onclick="$('#admin').hidden=!$('#admin').hidden;if(!$('#admin').hidden)$('#admin').scrollIntoView()">لوحة التحكم</button><button onclick="$('#cart').scrollIntoView()">السلة (<b id="n">0</b>)</button></div></header>
 <section id="hero"><h1>لبس على مقاسك ومزاجك</h1><p>اختار المقاس واللون، واطلب لحد باب البيت.</p><a class="btn" href="#shop">تسوق دلوقتي</a></section>
 <main>
 <form id="login" hidden><h2>دخول الأدمن</h2><input name="email" type="email" placeholder="الإيميل" required><input name="pass" type="password" placeholder="كلمة السر" required><button>دخول</button></form>
@@ -20,14 +20,13 @@
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const list=s=>String(s||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean),opts=s=>list(s).map(x=>`<option>${esc(x)}</option>`).join('');
-const CITIES="القاهرة,الجيزة,القليوبية,الإسكندرية,البحيرة,مطروح,الدقهلية,الشرقية,الغربية,المنوفية,كفر الشيخ,دمياط,بورسعيد,الإسماعيلية,السويس,شمال سيناء,جنوب سيناء,البحر الأحمر,الفيوم,بني سويف,المنيا,أسيوط,سوهاج,قنا,الأقصر,أسوان,الوادي الجديد".split(',');
 let db,auth,P=[],S={},C=[],isAdmin=false;
 try{C=JSON.parse(localStorage.cart)||[]}catch{}
 if(FB.apiKey){firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth()}
 const fail=e=>alert('حصلت مشكلة: '+e.message);
 async function load(){
- if(db){try{P=(await db.collection('products').get()).docs.map(d=>({...d.data(),id:d.id}));S=(await db.doc('settings/shipping').get()).data()||{}}catch(e){return fail(e)}}
- else{P=[{id:'1',name:'تيشيرت (تجريبي)',price:350,sizes:'S,M,L',colors:'أسود,أبيض'}];S={'القاهرة':50}}
+ if(db){try{P=(await db.collection('products').get()).docs.map(d=>({...d.data(),id:d.id}));S=(await db.doc('settings/shipping').get()).data()||SHIPPING}catch(e){return fail(e)}}
+ else{P=[{id:'1',name:'تيشيرت (تجريبي)',price:350,sizes:'S,M,L',colors:'أسود,أبيض'}];S=SHIPPING}
  if(db)db.doc('settings/cover').get().then(d=>{if(d.exists)setCover(d.data().image)}).catch(()=>{});
  $('#g').innerHTML=P.map(p=>`<div class="card">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}">`:'<div class="ph"></div>'}<h3><a href="product.html?id=${p.id}" style="color:inherit">${esc(p.name)} (التفاصيل)</a></h3><b>${+p.price} ج.م</b><select id="s${p.id}" aria-label="المقاس">${opts(p.sizes)}</select><select id="c${p.id}" aria-label="اللون">${opts(p.colors)}</select><button onclick="add('${p.id}')">أضف للسلة</button>${isAdmin?`<button onclick="edit('${p.id}')">تعديل</button><button onclick="del('products','${p.id}')">حذف</button>`:''}</div>`).join('');
  $('#city').innerHTML='<option value="">اختار المحافظة</option>'+CITIES.filter(c=>S[c]!=null).map(c=>`<option value="${c}">${c} - شحن ${+S[c]} ج.م</option>`).join('');
@@ -47,8 +46,8 @@ $('#f').onsubmit=async e=>{e.preventDefault();if(!C.length)return alert('الس�
  C=[];e.target.reset();draw();b.disabled=false;location.href=$('#done a').href};
 const lines=o=>(o.items||[]).map(x=>`${x.qty}× ${x.name} (${x.size}، ${x.color})`).join('\n');
 // ===== الأدمن =====
-if(location.hash==='#admin')$('#login').hidden=false;
-window.onhashchange=()=>{if(location.hash==='#admin'&&!isAdmin)$('#login').hidden=false};
+const showLogin=()=>{if(location.hash==='#admin'&&!isAdmin){$('#login').hidden=false;$('#login').scrollIntoView()}};
+window.onhashchange=showLogin;showLogin();
 $('#login').onsubmit=e=>{e.preventDefault();if(!auth)return alert('املأ config.js الأول');const f=e.target;auth.signInWithEmailAndPassword(f.email.value,f.pass.value).catch(fail)};
 if(auth)auth.onAuthStateChanged(async u=>{isAdmin=false;if(u){try{await db.collection('orders').limit(1).get();isAdmin=true}catch{}}
  $('#ab').hidden=!isAdmin;if(isAdmin){$('#login').hidden=true;orders();
@@ -57,7 +56,7 @@ async function orders(){const r=await db.collection('orders').orderBy('at','desc
  $('#orders').innerHTML=r.docs.map(d=>{const o=d.data();return `<div class="row"><span style="white-space:pre-line">${esc(`${o.name} | ${o.phone}\n${o.city}: ${o.address}\n${lines(o)}\nالإجمالي: ${o.total} ج.م`)}</span><button onclick="del('orders','${d.id}')">حذف</button></div>`}).join('')||'لسه مفيش طلبات.'}
 async function del(col,id){if(!confirm('متأكد من الحذف؟'))return;try{await db.collection(col).doc(id).delete();col==='orders'?orders():load()}catch(e){fail(e)}}
 function edit(id){const p=P.find(p=>p.id===id),f=$('#pf').elements;for(const k of ['id','name','price','sizes','colors','old','offers','desc','features','ends'])f[k].value=p[k]??'';$('#admin').hidden=false;$('#pf').scrollIntoView()}
-async function shrink(file){const im=await createImageBitmap(file),k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+async function shrink(file){const im=await createImageBitmap(file),k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.7,u=c.toDataURL('image/jpeg',q);while(u.length>150000&&q>.25)u=c.toDataURL('image/jpeg',q-=.1);return u}
 $('#pf').onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),{id}=d,files=[...f.elements.file.files].slice(0,5);delete d.id;delete d.file;d.price=+d.price;
  try{if(files.length){d.images=await Promise.all(files.map(shrink));d.image=d.images[0]}const c=db.collection('products');await(id?c.doc(id).update(d):c.add(d));f.reset();f.elements.id.value='';load()}catch(err){fail(err)}};
 $('#sf').onsubmit=async e=>{e.preventDefault();S={};for(const[k,v]of new FormData(e.target))if(v!=='')S[k]=+v;try{await db.doc('settings/shipping').set(S);await load();alert('اتحفظ')}catch(err){fail(err)}};
