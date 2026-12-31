@@ -44,7 +44,7 @@ async function send(e){e.preventDefault();const f=e.target,b=f.querySelector('bu
  const o={name:d.get('name'),phone:d.get('phone'),city:d.get('city'),area:d.get('area'),phone2:d.get('phone2'),notes:d.get('notes'),address:d.get('address'),items,shipping:ship(),total:price(n)+ship(),at:Date.now()};
  try{if(db)await wait(db.collection('orders').add(o))}catch(err){b.disabled=false;b.textContent='تأكيد الطلب';return alert('الطلب ما اتسجلش: '+err.message)}
  const m=`طلب جديد\n${o.name}\n${o.phone}\n${o.city}${o.area?' - '+o.area:''}: ${o.address}${o.phone2?'\nرقم تاني: '+o.phone2:''}${o.notes?'\nملاحظات: '+o.notes:''}\n${items.map(x=>`${x.name} (${x.size}، ${x.color})`).join('\n')}\nالإجمالي: ${o.total} ج.م`;
- f.hidden=true;$('#top').hidden=true;$('#bar').hidden=true;$('#done').innerHTML=`<h2>طلبك اتسجل ✅</h2><p>دوس الزرار، وبعدين دوس إرسال جوه واتساب.</p><a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}">ابعته على واتساب</a>`;$('#done').scrollIntoView();location.href=$('#done a').href}
+ f.hidden=true;$('#top').hidden=true;$('#bar').hidden=true;notify(m);$('#done').innerHTML='<h2>طلبك اتسجل ✅</h2><p>شكرًا ليك، هنتواصل معاك لتأكيد الأوردر.</p>';$('#done').scrollIntoView()}
 for(let i=0;i<25;i++){const e=document.createElement('i');e.className='snow';e.textContent='❄';e.style.cssText=`left:${Math.random()*98}%;font-size:${8+Math.random()*14}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;document.body.append(e)}
 start();
 </script>

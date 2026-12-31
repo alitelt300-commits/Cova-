@@ -57,8 +57,8 @@ $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!C.length)retu
  const o=Object.fromEntries(new FormData(f));Object.assign(o,{items:C.map(x=>({...x,name:prod(x).name})),shipping:ship(),total:sum()+ship(),at:Date.now()});
  try{if(db)await wait(db.collection('orders').add(o))}catch(err){return fail(err)}finally{b.disabled=false;b.textContent='تأكيد الطلب'}
  const m=`طلب جديد\n${o.name}\n${o.phone}\n${o.city}${o.area?' - '+o.area:''}: ${o.address}${o.phone2?'\nرقم تاني: '+o.phone2:''}${o.notes?'\nملاحظات: '+o.notes:''}\n${lines(o)}\nالشحن: ${o.shipping}\nالإجمالي: ${o.total} ج.م`;
- $('#done').innerHTML=`<h2>طلبك اتسجل ✅</h2><p>دوس الزرار، وبعدين دوس إرسال جوه واتساب.</p><a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}">إرسال على واتساب</a>`;
- C=[];f.reset();$('#areas').innerHTML='';draw();$('#done').scrollIntoView();location.href=$('#done a').href};
+ notify(m);$('#done').innerHTML='<h2>طلبك اتسجل ✅</h2><p>شكرًا ليك، هنتواصل معاك لتأكيد الأوردر.</p>';
+ C=[];f.reset();$('#areas').innerHTML='';draw();$('#done').scrollIntoView()};
 const lines=o=>(o.items||[]).map(x=>`${x.qty}× ${x.name} (${x.size}، ${x.color})`).join('\n');
 // ===== الأدمن =====
 const showLogin=()=>{if(location.hash==='#admin'&&!isAdmin){$('#login').hidden=false;$('#login').scrollIntoView()}};
