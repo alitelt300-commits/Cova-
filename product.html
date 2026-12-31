@@ -1,0 +1,45 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خيط | المنتج</title><link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>main{max-width:790px;padding-bottom:120px}.main{width:100%;aspect-ratio:1;object-fit:cover;border-radius:28px}.th{display:flex;gap:6px;overflow-x:auto}.th img{width:70px;height:70px;object-fit:cover}
+.price{font-size:2rem;font-weight:700;color:var(--i)}label.o{border-radius:20px;display:flex;gap:10px;border:2px solid #8885;padding:14px;margin:8px 0;background:var(--c)}label.o:has(:checked){border-color:#b71c1c;background:#fff1ee}label.o input{width:auto}
+#bar{z-index:6;position:fixed;bottom:0;inset-inline:0;background:#f2a900;color:#16181d;text-align:center;padding:16px;font-weight:700;text-decoration:none}#bar{display:flex;gap:16px;justify-content:center;align-items:center;background:var(--c);color:var(--t);border-top:1px solid #8884;padding:12px}#bar[hidden]{display:none}#bar span{background:#262621;color:#fff;border-radius:40px;padding:12px;flex:1;max-width:420px}
+#top{position:sticky;top:0;z-index:5;background:#b71c1c;color:#fff;text-align:center;padding:14px;font-weight:700;display:block;text-decoration:none}
+#f{background:var(--c);border:1px solid #c9bfae88;border-radius:28px;padding:22px}#f input:not([type=radio]),#f select,#f textarea{border-radius:18px;padding:16px}#f button{border-radius:40px;background:#262621;padding:16px}
+.snow{position:fixed;top:-20px;color:#9fb4d8;pointer-events:none;animation:fall linear infinite;z-index:4}@keyframes fall{to{transform:translateY(110vh)}}@media(prefers-reduced-motion:reduce){.snow{display:none}}
+</style>
+<a id="top" href="#f" hidden></a>
+<header><a href="index.html"><img src="logo.svg" alt="خيط"></a></header><main id="m">بنحمّل المنتج…</main><a id="bar" href="#f" hidden><b id="bp"></b><span>اطلب الآن</span></a>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const list=s=>String(s||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean),opts=s=>list(s).map(x=>`<option>${esc(x)}</option>`).join('');
+const CITIES="القاهرة,الجيزة,القليوبية,الإسكندرية,البحيرة,مطروح,الدقهلية,الشرقية,الغربية,المنوفية,كفر الشيخ,دمياط,بورسعيد,الإسماعيلية,السويس,شمال سيناء,جنوب سيناء,البحر الأحمر,الفيوم,بني سويف,المنيا,أسيوط,سوهاج,قنا,الأقصر,أسوان,الوادي الجديد".split(',');
+let db,P,S={},n=1;
+if(FB.apiKey){firebase.initializeApp(FB);db=firebase.firestore()}
+const price=k=>{const o=list(P.offers).map(x=>x.split(':')).find(x=>+x[0]===k);return o?+o[1]:k*P.price};
+async function start(){const id=new URLSearchParams(location.search).get('id');
+ try{if(db){const d=await db.collection('products').doc(id||'-').get();P=d.exists&&{...d.data(),id};S=(await db.doc('settings/shipping').get()).data()||{}}else{P={id:'1',name:'منتج تجريبي',price:250,old:400,offers:'2:450,3:550',colors:'أسود,رصاصي',sizes:'M,L',features:'خامة دافية\nمقاس مريح'};S={'القاهرة':50}}}catch(e){P=null}
+ if(!P){$('#m').textContent='المنتج مش موجود.';return}
+ const imgs=P.images||(P.image?[P.image]:[]),counts=[1,...list(P.offers).map(x=>parseInt(x))].filter(k=>k>0);
+ $('#m').innerHTML=(imgs.length?`<img class="main" id="big" src="${esc(imgs[0])}" alt="${esc(P.name)}"><div class="th">${imgs.map(u=>`<img src="${esc(u)}" alt="" onclick="$('#big').src=this.src">`).join('')}</div>`:'')+
+ `<h1>${esc(P.name)}</h1><p>${esc(P.desc)}</p><div><span class="price">${+P.price} ج.م</span> ${P.old?`<s>${+P.old} ج.م</s>`:''}</div><p id="time"></p><p>الدفع عند الاستلام، وشحن للمحافظات.</p>
+ <form id="f"><h2>اختار العرض</h2>${counts.map(k=>`<label class="o"><input type="radio" name="count" value="${k}" ${k===1?'checked':''}><span>${k} قطعة: <b>${price(k)} ج.م</b></span></label>`).join('')}<div id="pieces"></div>
+ <h2>اطلب دلوقتي</h2><p>اكتب بياناتك، وادفع لما الأوردر يوصلك.</p><label>الاسم بالكامل<input name="name" placeholder="اكتب اسمك" required></label><label>رقم الموبايل<input name="phone" type="tel" pattern="[0-9+ ]{8,15}" placeholder="01xxxxxxxxx" required></label><label>المحافظة<select name="city" id="city" required><option value="">اختار المحافظة</option>${Object.keys(S).map(c=>`<option>${esc(c)}</option>`).join('')}</select></label><label>العنوان بالتفصيل<textarea name="address" placeholder="الشارع ورقم العمارة وعلامة مميزة" required></textarea></label><h3 id="sum"></h3><button>تأكيد الطلب</button></form><div id="done"></div>
+ ${P.features?`<h2>المميزات</h2><ul>${P.features.split('\n').map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;
+ $('#bar').hidden=false;pieces();
+ const big=Math.max(...counts);if(big>1){$('#top').hidden=false;$('#top').innerHTML=`🔥 ${big} قطع بـ ${price(big)} ج.م <span id="left"></span>`}$('#f').onchange=e=>{if(e.target.name==='count')pieces();total()};$('#f').onsubmit=send;
+ if(P.ends){const tick=()=>{const t=Math.max(0,new Date(P.ends)-Date.now())/1000|0;if($('#left'))$('#left').textContent=t?`| ${[t/3600,t/60%60,t%60].map(v=>String(v|0).padStart(2,'0')).join(':')}`:'';$('#time').textContent=t?`العرض ينتهي خلال ${t/3600|0} ساعة و${t/60%60|0} دقيقة و${t%60} ثانية`:''};tick();setInterval(tick,1000)}}
+function pieces(){n=+new FormData($('#f')).get('count');$('#pieces').innerHTML=Array.from({length:n},(_,i)=>`<div class="row"><span>قطعة ${i+1}</span><select class="c" aria-label="اللون">${opts(P.colors)}</select><select class="z" aria-label="المقاس">${opts(P.sizes)}</select></div>`).join('');total()}
+const ship=()=>+S[$('#city').value]||0;
+function total(){$('#bp').textContent=price(n)+ship()+' ج.م';$('#sum').textContent=`المنتج ${price(n)} + الشحن ${ship()} = ${price(n)+ship()} ج.م`}
+async function send(e){e.preventDefault();const f=e.target,b=f.querySelector('button'),d=new FormData(f);b.disabled=true;
+ const z=f.querySelectorAll('.z'),items=[...f.querySelectorAll('.c')].map((c,i)=>({id:P.id,name:P.name,qty:1,color:c.value,size:z[i].value}));
+ const o={name:d.get('name'),phone:d.get('phone'),city:d.get('city'),address:d.get('address'),items,shipping:ship(),total:price(n)+ship(),at:Date.now()};
+ try{if(db)await db.collection('orders').add(o)}catch(err){b.disabled=false;return alert('الطلب ما اتسجلش، جرّب تاني.')}
+ const m=`طلب جديد\n${o.name}\n${o.phone}\n${o.city}: ${o.address}\n${items.map(x=>`${x.name} (${x.size}، ${x.color})`).join('\n')}\nالإجمالي: ${o.total} ج.م`;
+ f.hidden=true;$('#top').hidden=true;$('#bar').hidden=true;$('#done').innerHTML=`<h2>طلبك اتسجل</h2><a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}">ابعته على واتساب</a>`;location.href=$('#done a').href}
+for(let i=0;i<25;i++){const e=document.createElement('i');e.className='snow';e.textContent='❄';e.style.cssText=`left:${Math.random()*98}%;font-size:${8+Math.random()*14}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;document.body.append(e)}
+start();
+</script>
